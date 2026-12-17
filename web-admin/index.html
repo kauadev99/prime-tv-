@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRIME TV + | Painel Administrativo de Parceiros</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">▶</span>
+      <span class="brand-name">PRIME TV</span>
+      <span class="brand-plus">+</span>
+      <span class="brand-sub">ADMIN CONSOLE</span>
+    </div>
+    <div id="authArea" class="auth-area">
+      <button id="btnSignIn" class="btn btn-gold">Entrar com Google (Admin)</button>
+      <div id="userChip" class="user-chip hidden">
+        <span id="userEmail"></span>
+        <button id="btnSignOut" class="btn btn-outline">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="gateNotice" class="card gate-card">
+      <h1>Gerenciamento Centralizado de Parceiros IPTV</h1>
+      <p>Conecte-se com a conta Google administradora autorizada para gerenciar códigos de parceria, adaptadores universais (Xtream, Sigma, M3U/M3U8, Stalker, Ministra, MAG e REST Personalizada) e logs de autenticação em tempo real.</p>
+    </section>
+
+    <section id="adminApp" class="hidden">
+      <p id="adminError" class="error-msg hidden"></p>
+      <div class="kpi-grid">
+        <div class="card kpi"><span class="kpi-label">Total Parceiros</span><strong id="kpiTotal" class="kpi-val">0</strong></div>
+        <div class="card kpi"><span class="kpi-label">Ativos</span><strong id="kpiActive" class="kpi-val ok">0</strong></div>
+        <div class="card kpi"><span class="kpi-label">Inativos</span><strong id="kpiInactive" class="kpi-val">0</strong></div>
+        <div class="card kpi"><span class="kpi-label">Auths OK / Falhas</span><strong id="kpiAuth" class="kpi-val gold">0 / 0</strong></div>
+      </div>
+
+      <div class="toolbar">
+        <input id="searchInput" type="search" placeholder="Filtrar por código numérico, nome ou host..." />
+        <select id="apiFilter">
+          <option value="">Todas as APIs</option>
+          <option value="XTREAM_CODES">Xtream Codes API</option>
+          <option value="SIGMA">Sigma API</option>
+          <option value="M3U">M3U Playlist</option>
+          <option value="M3U8">M3U8 HLS Playlist</option>
+          <option value="STALKER_MIDDLEWARE">Stalker Middleware</option>
+          <option value="MINISTRA_TV">Ministra TV Platform</option>
+          <option value="MAG_PORTAL">MAG Portal</option>
+          <option value="CUSTOM_REST">API REST Personalizada</option>
+          <option value="PROPRIETARY">API Própria do Fornecedor</option>
+        </select>
+        <button id="btnNewPartner" class="btn btn-gold">+ Novo Parceiro</button>
+      </div>
+
+      <div id="partnersList" class="partners-grid"></div>
+
+      <section class="card logs-section">
+        <h2>Monitor de Autenticações e Testes</h2>
+        <div id="logsList" class="logs-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="partnerDialog" class="modal">
+    <form id="partnerForm" method="dialog" class="modal-content">
+      <h2 id="dialogTitle">Cadastrar Parceiro IPTV</h2>
+      <input type="hidden" id="fieldId" />
+      <div class="form-row">
+        <label>Código de Parceria (Somente Números)
+          <div class="inline-row">
+            <input id="fieldCode" required pattern="[0-9]{4,12}" maxlength="12" placeholder="Ex: 123456" />
+            <button type="button" id="btnGenCode" class="btn btn-outline">Gerar</button>
+          </div>
+        </label>
+        <label>Status
+          <select id="fieldStatus">
+            <option value="ACTIVE">Ativo</option>
+            <option value="TESTING">Em Teste</option>
+            <option value="INACTIVE">Inativo</option>
+            <option value="ERROR">Com Erro</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Nome do Parceiro <input id="fieldPartnerName" required minlength="2" maxlength="120" /></label>
+        <label>Nome Comercial <input id="fieldTradeName" required minlength="2" maxlength="120" /></label>
+      </div>
+      <div class="form-row">
+        <label>Tipo de Integração / API
+          <select id="fieldApiType">
+            <option value="XTREAM_CODES">Xtream Codes API</option>
+            <option value="SIGMA">Sigma API</option>
+            <option value="M3U">M3U Playlist</option>
+            <option value="M3U8">M3U8 HLS Playlist</option>
+            <option value="STALKER_MIDDLEWARE">Stalker Middleware</option>
+            <option value="MINISTRA_TV">Ministra TV Platform</option>
+            <option value="MAG_PORTAL">MAG Portal</option>
+            <option value="CUSTOM_REST">API REST Personalizada</option>
+            <option value="PROPRIETARY">API Própria do Fornecedor</option>
+          </select>
+        </label>
+        <label>Método de Autenticação
+          <select id="fieldAuthMethod">
+            <option value="QUERY_PARAMS">Query Params (user/pass)</option>
+            <option value="BEARER_TOKEN">Bearer Token</option>
+            <option value="BASIC_AUTH">HTTP Basic Auth</option>
+            <option value="HEADER_API_KEY">X-API-Key Header</option>
+            <option value="JSON_BODY">JSON POST</option>
+            <option value="MAC_HANDSHAKE">Handshake MAC / STB</option>
+            <option value="PLAYLIST_QUERY">Playlist URL Query</option>
+            <option value="NONE">Sem Auth Adicional</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Servidor HTTPS <input id="fieldHost" required placeholder="https://painel.exemplo.com" /></label>
+        <label>Porta <input id="fieldPort" type="number" min="0" max="65535" value="443" /></label>
+      </div>
+      <label>Caminho Base da API <input id="fieldPath" placeholder="/player_api.php" /></label>
+      <div id="dynamicFields" class="dynamic-fields"></div>
+      <label class="checkbox-row">
+        <input id="fieldReqTech" type="checkbox" /> Requer Token/Credencial Técnica (partner_secrets)
+      </label>
+      <div id="secretFields" class="form-row hidden">
+        <label>Usuário Técnico <input id="fieldTechUser" /></label>
+        <label>Senha Técnica <input id="fieldTechPass" type="password" /></label>
+        <label>Bearer / X-API-Key <input id="fieldTechToken" /></label>
+      </div>
+      <p id="formError" class="error-msg hidden"></p>
+      <div class="modal-actions">
+        <button type="button" id="btnCancelDialog" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-gold">Salvar Parceiro</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

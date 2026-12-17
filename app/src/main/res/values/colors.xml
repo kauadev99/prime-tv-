@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="prime_obsidian">#FF050507</color>
+    <color name="prime_surface">#FF0D0E12</color>
+    <color name="prime_gold">#FFD4AF37</color>
+    <color name="prime_gold_bright">#FFF5C518</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

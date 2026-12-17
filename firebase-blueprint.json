@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Prime TV + platform administrator",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "OPERATOR"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Partner": {
+      "title": "Partner",
+      "description": "Registered IPTV provider partner and dynamic API configuration",
+      "type": "object",
+      "properties": {
+        "partnerCode": { "type": "string" },
+        "partnerName": { "type": "string" },
+        "tradeName": { "type": "string" },
+        "panelType": { "type": "string" },
+        "apiType": {
+          "type": "string",
+          "enum": [
+            "XTREAM_CODES",
+            "SIGMA",
+            "M3U",
+            "M3U8",
+            "STALKER_MIDDLEWARE",
+            "MINISTRA_TV",
+            "MAG_PORTAL",
+            "CUSTOM_REST",
+            "PROPRIETARY"
+          ]
+        },
+        "serverHost": { "type": "string" },
+        "port": { "type": "integer" },
+        "apiPath": { "type": "string" },
+        "authMethod": { "type": "string" },
+        "requiresTechnicalAuth": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "ERROR", "TESTING"] },
+        "ownerUid": { "type": "string" },
+        "customConfig": { "type": "object" },
+        "lastTestStatus": { "type": "string" },
+        "lastTestMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "partnerCode",
+        "partnerName",
+        "tradeName",
+        "panelType",
+        "apiType",
+        "serverHost",
+        "port",
+        "apiPath",
+        "authMethod",
+        "requiresTechnicalAuth",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PartnerSecret": {
+      "title": "PartnerSecret",
+      "description": "Admin-restricted technical credentials for partner APIs",
+      "type": "object",
+      "properties": {
+        "partnerId": { "type": "string" },
+        "technicalUsername": { "type": "string" },
+        "technicalPassword": { "type": "string" },
+        "authToken": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["partnerId", "createdAt", "updatedAt"]
+    },
+    "AuthLog": {
+      "title": "AuthLog",
+      "description": "Authentication and integration test audit log without secrets",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "partnerId": { "type": "string" },
+        "partnerCode": { "type": "string" },
+        "partnerName": { "type": "string" },
+        "apiType": { "type": "string" },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "SUCCESS",
+            "INVALID_CREDENTIALS",
+            "CONNECTION_FAILED",
+            "API_INCOMPATIBLE",
+            "PARTNER_INACTIVE",
+            "RATE_LIMITED",
+            "TEST_PASS",
+            "TEST_PARTIAL",
+            "TEST_FAIL"
+          ]
+        },
+        "diagnosticSummary": { "type": "string" },
+        "latencyMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "partnerId",
+        "partnerCode",
+        "partnerName",
+        "apiType",
+        "outcome",
+        "diagnosticSummary",
+        "latencyMs",
+        "createdAt"
+      ]
+    },
+    "UserFavorite": {
+      "title": "UserFavorite",
+      "description": "User favorite channel, movie, or series scoped by partner",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "partnerCode": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "contentId": { "type": "string" },
+        "contentType": { "type": "string", "enum": ["LIVE", "MOVIE", "SERIES"] },
+        "title": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "categoryName": { "type": "string" },
+        "streamUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "partnerCode",
+        "accountNumber",
+        "contentId",
+        "contentType",
+        "title",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchHistoryEntry": {
+      "title": "WatchHistoryEntry",
+      "description": "Playback history and continue-watching resume position",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "partnerCode": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "contentId": { "type": "string" },
+        "contentType": { "type": "string", "enum": ["LIVE", "MOVIE", "SERIES", "EPISODE"] },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "streamUrl": { "type": "string" },
+        "seriesId": { "type": "string" },
+        "seasonNumber": { "type": "integer" },
+        "episodeNumber": { "type": "integer" },
+        "positionMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "partnerCode",
+        "accountNumber",
+        "contentId",
+        "contentType",
+        "title",
+        "seasonNumber",
+        "episodeNumber",
+        "positionMs",
+        "durationMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user player and app preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "autoReconnect": { "type": "boolean" },
+        "subtitlesEnabled": { "type": "boolean" },
+        "preferredAudioLang": { "type": "string" },
+        "preferredSubtitleLang": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "autoReconnect",
+        "subtitlesEnabled",
+        "preferredAudioLang",
+        "preferredSubtitleLang",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Platform administrators"
+    },
+    "/partners/{partnerId}": {
+      "schema": { "$ref": "#/entities/Partner" },
+      "description": "IPTV partner integrations and API configs"
+    },
+    "/partner_secrets/{partnerId}": {
+      "schema": { "$ref": "#/entities/PartnerSecret" },
+      "description": "Admin-only technical partner credentials"
+    },
+    "/auth_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuthLog" },
+      "description": "Partner authentication and diagnostic test logs"
+    },
+    "/users/{userId}/favorites/{favId}": {
+      "schema": { "$ref": "#/entities/UserFavorite" },
+      "description": "User favorite content items"
+    },
+    "/users/{userId}/watch_history/{historyId}": {
+      "schema": { "$ref": "#/entities/WatchHistoryEntry" },
+      "description": "User playback progress and watch history"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User player preferences"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Prime TV +",
+  "description": "Plataforma universal de streaming IPTV com sistema de parcerias, motor de integração multi-API, player Media3 e painel administrativo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

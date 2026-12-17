@@ -1,0 +1,318 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email == 'carvalhocauan71@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidNumericCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 12 && code.matches('^[0-9]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // 3. Entity Validators
+    function isValidAdminUser(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.role in ['SUPER_ADMIN', 'OPERATOR'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPartner(data) {
+      return isValidNumericCode(data.partnerCode) &&
+             data.partnerName is string && data.partnerName.size() >= 2 && data.partnerName.size() <= 120 &&
+             data.tradeName is string && data.tradeName.size() >= 2 && data.tradeName.size() <= 120 &&
+             data.panelType is string && data.panelType.size() >= 2 && data.panelType.size() <= 80 &&
+             data.apiType in [
+               'XTREAM_CODES', 'SIGMA', 'M3U', 'M3U8',
+               'STALKER_MIDDLEWARE', 'MINISTRA_TV', 'MAG_PORTAL',
+               'CUSTOM_REST', 'PROPRIETARY'
+             ] &&
+             data.serverHost is string && data.serverHost.size() >= 4 && data.serverHost.size() <= 300 &&
+             data.port is int && data.port >= 0 && data.port <= 65535 &&
+             data.apiPath is string && data.apiPath.size() <= 200 &&
+             data.authMethod is string && data.authMethod.size() >= 2 && data.authMethod.size() <= 60 &&
+             data.requiresTechnicalAuth is bool &&
+             data.status in ['ACTIVE', 'INACTIVE', 'ERROR', 'TESTING'] &&
+             (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128)) &&
+             (!('customConfig' in data) || (data.customConfig is map && data.customConfig.size() <= 30)) &&
+             (!('lastTestStatus' in data) || (data.lastTestStatus is string && data.lastTestStatus.size() <= 100)) &&
+             (!('lastTestMessage' in data) || (data.lastTestMessage is string && data.lastTestMessage.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPartnerSecret(data) {
+      return data.partnerId is string && isValidId(data.partnerId) &&
+             (!('technicalUsername' in data) || (data.technicalUsername is string && data.technicalUsername.size() <= 200)) &&
+             (!('technicalPassword' in data) || (data.technicalPassword is string && data.technicalPassword.size() <= 500)) &&
+             (!('authToken' in data) || (data.authToken is string && data.authToken.size() <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuthLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.partnerId is string && data.partnerId.size() >= 1 && data.partnerId.size() <= 128 &&
+             data.partnerCode is string && data.partnerCode.size() >= 1 && data.partnerCode.size() <= 20 &&
+             data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 120 &&
+             data.apiType is string && data.apiType.size() >= 2 && data.apiType.size() <= 60 &&
+             data.outcome in [
+               'SUCCESS', 'INVALID_CREDENTIALS', 'CONNECTION_FAILED',
+               'API_INCOMPATIBLE', 'PARTNER_INACTIVE', 'RATE_LIMITED',
+               'TEST_PASS', 'TEST_PARTIAL', 'TEST_FAIL'
+             ] &&
+             data.diagnosticSummary is string && data.diagnosticSummary.size() <= 300 &&
+             data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 300000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidFavorite(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidNumericCode(data.partnerCode) &&
+             data.accountNumber is string && data.accountNumber.size() >= 1 && data.accountNumber.size() <= 40 &&
+             data.contentId is string && data.contentId.size() >= 1 && data.contentId.size() <= 200 &&
+             data.contentType in ['LIVE', 'MOVIE', 'SERIES'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 250 &&
+             (!('posterUrl' in data) || (data.posterUrl is string && data.posterUrl.size() <= 1000)) &&
+             (!('categoryName' in data) || (data.categoryName is string && data.categoryName.size() <= 120)) &&
+             (!('streamUrl' in data) || (data.streamUrl is string && data.streamUrl.size() <= 1500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWatchHistory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidNumericCode(data.partnerCode) &&
+             data.accountNumber is string && data.accountNumber.size() >= 1 && data.accountNumber.size() <= 40 &&
+             data.contentId is string && data.contentId.size() >= 1 && data.contentId.size() <= 200 &&
+             data.contentType in ['LIVE', 'MOVIE', 'SERIES', 'EPISODE'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 250 &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 250)) &&
+             (!('posterUrl' in data) || (data.posterUrl is string && data.posterUrl.size() <= 1000)) &&
+             (!('streamUrl' in data) || (data.streamUrl is string && data.streamUrl.size() <= 1500)) &&
+             (!('seriesId' in data) || (data.seriesId is string && data.seriesId.size() <= 200)) &&
+             data.seasonNumber is int && data.seasonNumber >= 0 && data.seasonNumber <= 1000 &&
+             data.episodeNumber is int && data.episodeNumber >= 0 && data.episodeNumber <= 10000 &&
+             data.positionMs is int && data.positionMs >= 0 &&
+             data.durationMs is int && data.durationMs >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.autoReconnect is bool &&
+             data.subtitlesEnabled is bool &&
+             data.preferredAudioLang is string && data.preferredAudioLang.size() <= 30 &&
+             data.preferredSubtitleLang is string && data.preferredSubtitleLang.size() <= 30 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. Collection Match Blocks
+    match /admins/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isAdmin() && isValidId(userId) &&
+                       incoming().uid == userId &&
+                       incoming().keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidAdminUser(incoming());
+      allow update: if isAdmin() && isValidId(userId) &&
+                       isValidAdminUser(incoming()) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /partners/{partnerId} {
+      allow get: if isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid);
+      // No exists()/get() in list queries: bootstrapped admin sees all, partner owner sees own, clients lookup single ACTIVE partner by limit(1) without Google sign-in
+      allow list: if isBootstrappedAdmin() ||
+                     (isSignedIn() && existing().ownerUid == request.auth.uid) ||
+                     (existing().status == 'ACTIVE' && request.query.limit != null && request.query.limit <= 1);
+      allow create: if isAdmin() && isValidId(partnerId) &&
+                       incoming().keys().hasAll([
+                         'partnerCode', 'partnerName', 'tradeName', 'panelType',
+                         'apiType', 'serverHost', 'port', 'apiPath',
+                         'authMethod', 'requiresTechnicalAuth', 'status',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'partnerCode', 'partnerName', 'tradeName', 'panelType',
+                         'apiType', 'serverHost', 'port', 'apiPath',
+                         'authMethod', 'requiresTechnicalAuth', 'status',
+                         'ownerUid', 'customConfig', 'lastTestStatus', 'lastTestMessage',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPartner(incoming());
+      allow update: if isAdmin() && isValidId(partnerId) &&
+                       isValidPartner(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'partnerCode', 'partnerName', 'tradeName', 'panelType',
+                         'apiType', 'serverHost', 'port', 'apiPath',
+                         'authMethod', 'requiresTechnicalAuth', 'status',
+                         'ownerUid', 'customConfig', 'lastTestStatus', 'lastTestMessage',
+                         'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(partnerId);
+    }
+
+    match /partner_secrets/{partnerId} {
+      allow get: if isAdmin() && isValidId(partnerId);
+      allow list: if isBootstrappedAdmin();
+      allow create: if isAdmin() && isValidId(partnerId) &&
+                       incoming().partnerId == partnerId &&
+                       incoming().keys().hasAll(['partnerId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['partnerId', 'technicalUsername', 'technicalPassword', 'authToken', 'createdAt', 'updatedAt']) &&
+                       isValidPartnerSecret(incoming());
+      allow update: if isAdmin() && isValidId(partnerId) &&
+                       isValidPartnerSecret(incoming()) &&
+                       incoming().partnerId == existing().partnerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'technicalUsername', 'technicalPassword', 'authToken', 'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(partnerId);
+    }
+
+    match /auth_logs/{logId} {
+      allow get: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(logId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'partnerId', 'partnerCode', 'partnerName',
+                         'apiType', 'outcome', 'diagnosticSummary', 'latencyMs', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'partnerId', 'partnerCode', 'partnerName',
+                         'apiType', 'outcome', 'diagnosticSummary', 'latencyMs', 'createdAt'
+                       ]) &&
+                       isValidAuthLog(incoming());
+      allow update: if isAdmin() && isValidId(logId) &&
+                       isValidAuthLog(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['outcome', 'diagnosticSummary']);
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    match /users/{userId}/favorites/{favId} {
+      allow get: if isOwner(userId) && isValidId(favId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(favId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'partnerCode', 'accountNumber', 'contentId',
+                         'contentType', 'title', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'partnerCode', 'accountNumber', 'contentId',
+                         'contentType', 'title', 'posterUrl', 'categoryName', 'streamUrl',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidFavorite(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(favId) &&
+                       isValidFavorite(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'posterUrl', 'categoryName', 'streamUrl', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(favId);
+    }
+
+    match /users/{userId}/watch_history/{historyId} {
+      allow get: if isOwner(userId) && isValidId(historyId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(historyId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'partnerCode', 'accountNumber', 'contentId',
+                         'contentType', 'title', 'seasonNumber', 'episodeNumber',
+                         'positionMs', 'durationMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'partnerCode', 'accountNumber', 'contentId',
+                         'contentType', 'title', 'subtitle', 'posterUrl', 'streamUrl',
+                         'seriesId', 'seasonNumber', 'episodeNumber', 'positionMs',
+                         'durationMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWatchHistory(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(historyId) &&
+                       isValidWatchHistory(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'subtitle', 'posterUrl', 'streamUrl', 'seriesId',
+                         'seasonNumber', 'episodeNumber', 'positionMs', 'durationMs', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(historyId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(settingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'autoReconnect', 'subtitlesEnabled',
+                         'preferredAudioLang', 'preferredSubtitleLang', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'autoReconnect', 'subtitlesEnabled',
+                         'preferredAudioLang', 'preferredSubtitleLang', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserSettings(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(settingId) &&
+                       isValidUserSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'autoReconnect', 'subtitlesEnabled', 'preferredAudioLang',
+                         'preferredSubtitleLang', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+  }
+}
